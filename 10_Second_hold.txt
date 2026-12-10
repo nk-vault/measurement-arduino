@@ -1,0 +1,145 @@
+// --- Ultrasonic Sensor Pins ---
+const int TRIG_PIN = 9;
+const int ECHO_PIN = 10;
+
+// --- L298N Conveyor Belt Motor Pins ---
+const int BELT_ENA = 5;  // PWM speed pin (remove ENA jumper on L298N)
+const int BELT_IN1 = 6;  // Direction pin 1
+const int BELT_IN2 = 7;  // Direction pin 2
+
+// --- Calibration & Timing Settings ---
+const float SENSOR_HEIGHT_CM       = 15.0;  // Height from HC-SR04 down to empty belt (cm)
+const float BASE_LENGTH_CM         = 5.0;   // Test block base length (cm)
+const float BASE_WIDTH_CM          = 4.0;   // Test block base width (cm)
+const int BELT_SPEED_PWM           = 170;   // Belt speed (0 to 255; increase if belt stalls)
+const unsigned long HOLD_TIME_MS   = 10000; // 10 seconds hold (10000 ms)
+
+bool readyForNextObject = true;
+int objectNumber = 0;
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+
+  pinMode(BELT_ENA, OUTPUT);
+  pinMode(BELT_IN1, OUTPUT);
+  pinMode(BELT_IN2, OUTPUT);
+
+  Serial.println("==========================================");
+  Serial.println("  CONVEYOR GEOMETRY ANALYZER (10s HOLD)   ");
+  Serial.println("==========================================");
+
+  startBelt(); // Start moving conveyor belt immediately
+}
+
+void loop() {
+  float distanceCm = readMedianDistanceCm();
+
+  // Ignore invalid readings or close-range blind spot (< 2.5 cm)
+  if (distanceCm < 2.5 || distanceCm > (SENSOR_HEIGHT_CM + 2.0)) {
+    delay(40);
+    return;
+  }
+
+  float heightCm = SENSOR_HEIGHT_CM - distanceCm;
+
+  // 1. New object arrives under the sensor
+  if (heightCm >= 1.2 && readyForNextObject) {
+    stopBelt();        // Stop conveyor belt immediately
+    delay(350);        // Let the object settle completely still
+
+    // Take a clean stationary measurement
+    distanceCm = readMedianDistanceCm();
+    heightCm = SENSOR_HEIGHT_CM - distanceCm;
+
+    if (distanceCm >= 2.5 && heightCm >= 1.2 && heightCm < (SENSOR_HEIGHT_CM - 2.5)) {
+      objectNumber++;
+      float volumeCm3   = BASE_LENGTH_CM * BASE_WIDTH_CM * heightCm;
+      float surfAreaCm2 = 2.0 * ((BASE_LENGTH_CM * BASE_WIDTH_CM) + (BASE_LENGTH_CM * heightCm) + (BASE_WIDTH_CM * heightCm));
+
+      String sizeClass;
+      if (volumeCm3 < 60.0)       sizeClass = "SMALL";
+      else if (volumeCm3 < 160.0) sizeClass = "MEDIUM";
+      else                        sizeClass = "LARGE";
+
+      Serial.println("\n+----------------------------------------+");
+      Serial.print  ("| Object # : "); Serial.println(objectNumber);
+      Serial.print  ("| Distance : "); Serial.print(distanceCm, 1);      Serial.println(" cm");
+      Serial.print  ("| Height   : "); Serial.print(heightCm, 1);        Serial.println(" cm");
+      Serial.print  ("| Base LxW : "); Serial.print(BASE_LENGTH_CM, 1);  Serial.print(" x "); Serial.print(BASE_WIDTH_CM, 1); Serial.println(" cm");
+      Serial.print  ("| Volume   : "); Serial.print(volumeCm3, 1);       Serial.println(" cm^3");
+      Serial.print  ("| Area     : "); Serial.print(surfAreaCm2, 1);     Serial.println(" cm^2");
+      Serial.print  ("| Class    : "); Serial.println(sizeClass);
+      Serial.println("+----------------------------------------+");
+      Serial.println("-> Belt stopped for 10 seconds...");
+
+      // Hold belt stopped and display steady for 10 seconds
+      delay(HOLD_TIME_MS);
+
+      readyForNextObject = false; // Lock until this object moves past the sensor
+      Serial.println("-> Restarting belt to clear object...");
+      startBelt();
+    } else {
+      // False trigger: resume belt
+      startBelt();
+    }
+  }
+  // 2. First object has moved clear of the sensor; arm for second object
+  else if (heightCm < 0.8 && !readyForNextObject) {
+    delay(250); // Confirm beam stays empty
+    if ((SENSOR_HEIGHT_CM - readMedianDistanceCm()) < 0.8) {
+      readyForNextObject = true;
+      Serial.println("-> Belt running: waiting for next object...");
+    }
+  }
+
+  delay(50);
+}
+
+// --- Belt Motor Controls ---
+void startBelt() {
+  digitalWrite(BELT_IN1, HIGH);
+  digitalWrite(BELT_IN2, LOW);
+  analogWrite(BELT_ENA, BELT_SPEED_PWM);
+}
+
+void stopBelt() {
+  digitalWrite(BELT_IN1, LOW);
+  digitalWrite(BELT_IN2, LOW);
+  analogWrite(BELT_ENA, 0);
+}
+
+// --- 5-Sample Median Filter to Prevent Noise Spikes ---
+float readMedianDistanceCm() {
+  float readings[5];
+
+  for (int i = 0; i < 5; i++) {
+    digitalWrite(TRIG_PIN, LOW);
+    delayMicroseconds(4);
+    digitalWrite(TRIG_PIN, HIGH);
+    delayMicroseconds(10);
+    digitalWrite(TRIG_PIN, LOW);
+
+    long duration = pulseIn(ECHO_PIN, HIGH, 25000);
+    if (duration == 0) {
+      readings[i] = SENSOR_HEIGHT_CM;
+    } else {
+      readings[i] = (duration * 0.0343) / 2.0;
+    }
+    delay(15);
+  }
+
+  for (int i = 0; i < 4; i++) {
+    for (int j = i + 1; j < 5; j++) {
+      if (readings[j] < readings[i]) {
+        float temp = readings[i];
+        readings[i] = readings[j];
+        readings[j] = temp;
+      }
+    }
+  }
+
+  return readings[2];
+}
