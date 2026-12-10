@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An Arduino object dimension analyzer using an HC-SR04 ultrasonic sensor to estimate height, volume, surface area, and size class.">
+  <title>Measurement Arduino | Object Dimension Analyzer</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1014; --panel:#121b20; --line:#24343a; --text:#edf5f2; --muted:#9db0ad; --mint:#8df0c8; --blue:#7bc9ef; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:radial-gradient(ellipse at 85% 0%,#17352f 0,transparent 36rem),var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    a { color:var(--mint); }
+    .wrap { width:min(1080px,calc(100% - 40px)); margin:auto; }
+    header { padding:24px 0; border-bottom:1px solid var(--line); }
+    .brand { color:var(--muted); font-size:.85rem; letter-spacing:.15em; text-transform:uppercase; }
+    .hero { padding:80px 0 54px; }
+    .eyebrow { color:var(--mint); font-size:.78rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+    h1 { max-width:780px; margin:14px 0; font-size:clamp(2.5rem,7vw,5.1rem); line-height:1.02; letter-spacing:-.055em; }
+    .intro { max-width:680px; color:var(--muted); font-size:1.12rem; }
+    .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }
+    .button { display:inline-block; padding:11px 17px; border:1px solid var(--line); border-radius:9px; color:var(--text); text-decoration:none; font-weight:650; }
+    .button.primary { background:var(--mint); border-color:var(--mint); color:#092018; }
+    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:24px 0 64px; }
+    .card { padding:21px; border:1px solid var(--line); border-radius:13px; background:linear-gradient(145deg,#142027,#10171b); }
+    .card strong { display:block; color:var(--blue); font-size:1.7rem; letter-spacing:-.04em; }
+    .card span { color:var(--muted); font-size:.9rem; }
+    section { padding:32px 0; border-top:1px solid var(--line); }
+    h2 { margin:0 0 12px; font-size:1.7rem; letter-spacing:-.03em; }
+    p { color:var(--muted); }
+    .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; padding:10px 0 26px; }
+    .step b { color:var(--mint); }
+    .codehead { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    pre { overflow:auto; padding:22px; border:1px solid var(--line); border-radius:12px; background:#080d10; color:#d5e6df; font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace; }
+    footer { padding:30px 0 48px; color:var(--muted); font-size:.88rem; }
+    @media(max-width:700px) { .hero{padding:55px 0 35px}.grid,.steps{grid-template-columns:1fr}.wrap{width:min(100% - 28px,1080px)} }
+  </style>
+</head>
+<body>
+  <header><div class="wrap brand">Arduino project · Measurement</div></header>
+  <main class="wrap">
+    <div class="hero">
+      <div class="eyebrow">Ultrasonic object analyzer</div>
+      <h1>Measure an object with sound.</h1>
+      <p class="intro">A simple Arduino project that uses an HC-SR04 ultrasonic sensor to estimate an object's height, calculate its volume and surface area, and classify its size.</p>
+      <div class="actions"><a class="button primary" href="Measurement_Arduino.ino" download>Download Arduino sketch</a><a class="button" href="#how-it-works">How it works</a></div>
+    </div>
+    <div class="grid" aria-label="Project details">
+      <div class="card"><strong>HC-SR04</strong><span>Ultrasonic distance sensor</span></div>
+      <div class="card"><strong>500 ms</strong><span>Measurement refresh interval</span></div>
+      <div class="card"><strong>3 classes</strong><span>Small, medium, and large</span></div>
+    </div>
+    <section id="how-it-works">
+      <h2>How it works</h2>
+      <p>The sensor measures the gap between itself and the object. The sketch subtracts that distance from the sensor's mounting height to estimate object height, then uses the configured base dimensions to calculate volume and surface area.</p>
+      <div class="steps">
+        <div class="step"><b>01 / Measure</b><p>Send an ultrasonic pulse and read its echo time.</p></div>
+        <div class="step"><b>02 / Calculate</b><p>Estimate height, volume, and surface area from the measurements.</p></div>
+        <div class="step"><b>03 / Classify</b><p>Print the results and assign a size class in the Serial Monitor.</p></div>
+      </div>
+    </section>
+    <section>
+      <h2>Setup values</h2>
+      <p>Adjust these values in the sketch to match your sensor mounting height and the object's rectangular base. The defaults are 15 cm, 5 cm, and 4 cm.</p>
+      <pre><code>const int TRIG_PIN = 9;
+const int ECHO_PIN = 10;
+const float SENSOR_HEIGHT_CM = 15.0;
+const float BASE_LENGTH_CM = 5.0;
+const float BASE_WIDTH_CM  = 4.0;</code></pre>
+    </section>
+    <section>
+      <div class="codehead"><h2>Project files</h2><a href="Blink.txt">Read project note</a></div>
+      <p><a href="Measurement_Arduino.ino" download>Download the Arduino sketch</a> · <a href="Measurement_Arduino_Code.txt" download>Download the code as a text file</a></p>
+      <p>Open the sketch in the Arduino IDE, upload it to your board, and view the live output in the Serial Monitor at 9600 baud.</p>
+    </section>
+  </main>
+  <footer><div class="wrap">Measurement Arduino · Built with Arduino and an HC-SR04 sensor</div></footer>
+</body>
+</html>
